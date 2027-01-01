@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>WorldCam Explorer — France</title>
 
-  <!-- Leaflet CSS (cdnjs - bardzo niezawodne CDN) -->
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" crossorigin="anonymous" referrerpolicy="no-referrer" />
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <!-- Leaflet MarkerCluster CSS -->
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.min.css" crossorigin="anonymous" referrerpolicy="no-referrer" />
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.Default.min.css" crossorigin="anonymous" referrerpolicy="no-referrer" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
 
   <style>
     :root {
@@ -51,11 +51,15 @@
       padding: 0;
     }
 
+    html, body {
+      height: 100%;
+      width: 100%;
+    }
+
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
       background-color: var(--bg-app);
       color: var(--text-main);
-      height: 100vh;
       display: flex;
       flex-direction: column;
       overflow: hidden;
@@ -168,6 +172,7 @@
       position: relative;
       height: 100%;
       min-height: 360px;
+      background-color: #1c2026;
     }
 
     #map {
@@ -178,7 +183,25 @@
       bottom: 0;
       width: 100%;
       height: 100%;
-      background-color: var(--bg-app);
+      z-index: 1;
+    }
+
+    .map-status-banner {
+      position: absolute;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 900;
+      background: #ef4444;
+      color: #ffffff;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      display: none;
+      box-shadow: var(--shadow);
+      max-width: 90%;
+      text-align: center;
     }
 
     .map-overlay-info {
@@ -537,7 +560,7 @@
 
     /* RESPONSIVE MOBILE */
     @media (max-width: 900px) {
-      body {
+      html, body {
         height: auto;
         overflow: auto;
       }
@@ -549,8 +572,8 @@
       }
 
       .map-section {
-        height: 44vh;
-        min-height: 300px;
+        height: 45vh;
+        min-height: 320px;
       }
 
       .sidebar {
@@ -569,7 +592,7 @@
     <div class="brand">
       <div class="brand-dot"></div>
       <h1>WorldCam Explorer</h1>
-      <span class="badge-beta">France</span>
+      <span class="badge-beta">France v2.1</span>
     </div>
 
     <div class="header-controls">
@@ -593,6 +616,7 @@
   <main class="workspace">
     <!-- MAPA PO LEWEJ -->
     <section class="map-section">
+      <div id="mapStatusBanner" class="map-status-banner"></div>
       <div id="map"></div>
       <div class="map-overlay-info">
         <span>✅</span>
@@ -681,18 +705,30 @@
     </aside>
   </main>
 
-  <!-- Leaflet JS (cdnjs) -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-  <!-- Leaflet MarkerCluster JS (cdnjs) -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <!-- Leaflet JS z automatycznym fallbackiem jeśli unpkg jest zablokowany -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    if (typeof L === "undefined") {
+      document.write('<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"><\/script>');
+    }
+  </script>
+  <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+  <script>
+    if (typeof L !== "undefined" && typeof L.markerClusterGroup !== "function") {
+      document.write('<script src="https://cdn.jsdelivr.net/npm/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"><\/script>');
+    }
+  </script>
 
   <script>
-    window.addEventListener("DOMContentLoaded", function () {
-      /**
-       * =========================================================================
-       * ETAPE B: STRUKTURA BAZY DANYCH KAMER (100% ZWERYFIKOWANE ŹRÓDŁA)
-       * =========================================================================
-       */
+    window.addEventListener("load", function () {
+      const banner = document.getElementById("mapStatusBanner");
+
+      function showDiagnostic(msg) {
+        if (!banner) return;
+        banner.style.display = "block";
+        banner.textContent = msg;
+      }
+
       const METROPOLITAN_REGIONS = [
         "Auvergne-Rhône-Alpes",
         "Provence-Alpes-Côte d'Azur",
@@ -729,11 +765,6 @@
         }
       ];
 
-      /**
-       * =========================================================================
-       * TŁUMACZENIA INTERFEJSU (FR / PL / EN)
-       * =========================================================================
-       */
       const I18N = {
         fr: {
           resetMap: "Vue France",
@@ -824,11 +855,6 @@
         }
       };
 
-      /**
-       * =========================================================================
-       * STAN APLIKACJI I INICJALIZACJA MAPY
-       * =========================================================================
-       */
       let currentLang = "fr";
       let currentTheme = "dark";
       let selectedCategory = "ALL";
@@ -842,56 +868,75 @@
       let map = null;
       let darkTiles = null;
       let lightTiles = null;
+      let osmFallbackTiles = null;
       let markerClusterGroup = null;
       const markersById = {};
 
-      if (typeof L !== "undefined") {
-        map = L.map("map", {
-          center: FRANCE_CENTER,
-          zoom: FRANCE_ZOOM,
-          zoomControl: true
-        });
-
-        darkTiles = L.tileLayer(
-          "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
-          {
-            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
-            subdomains: "abcd",
-            maxZoom: 19
-          }
-        );
-
-        lightTiles = L.tileLayer(
-          "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",
-          {
-            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
-            subdomains: "abcd",
-            maxZoom: 19
-          }
-        );
-
-        darkTiles.addTo(map);
-
-        if (typeof L.markerClusterGroup === "function") {
-          markerClusterGroup = L.markerClusterGroup({
-            showCoverageOnHover: false,
-            maxClusterRadius: 45
+      if (typeof L === "undefined") {
+        showDiagnostic("Błąd ładowania biblioteki mapy (Leaflet). Sprawdź połączenie z internetem lub blokady wtyczek w przeglądarce.");
+      } else {
+        try {
+          map = L.map("map", {
+            center: FRANCE_CENTER,
+            zoom: FRANCE_ZOOM,
+            zoomControl: true
           });
-        } else {
-          markerClusterGroup = L.layerGroup();
-        }
-        map.addLayer(markerClusterGroup);
 
-        setTimeout(() => {
-          map.invalidateSize();
-        }, 250);
+          darkTiles = L.tileLayer(
+            "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
+            {
+              attribution: '&copy; OpenStreetMap &copy; CARTO',
+              subdomains: "abcd",
+              maxZoom: 19
+            }
+          );
+
+          lightTiles = L.tileLayer(
+            "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",
+            {
+              attribution: '&copy; OpenStreetMap &copy; CARTO',
+              subdomains: "abcd",
+              maxZoom: 19
+            }
+          );
+
+          osmFallbackTiles = L.tileLayer(
+            "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+            {
+              attribution: '&copy; OpenStreetMap contributors',
+              maxZoom: 19
+            }
+          );
+
+          let tileErrorCount = 0;
+          darkTiles.on("tileerror", function () {
+            tileErrorCount++;
+            if (tileErrorCount === 3 && map.hasLayer(darkTiles)) {
+              map.removeLayer(darkTiles);
+              osmFallbackTiles.addTo(map);
+            }
+          });
+
+          darkTiles.addTo(map);
+
+          if (typeof L.markerClusterGroup === "function") {
+            markerClusterGroup = L.markerClusterGroup({
+              showCoverageOnHover: false,
+              maxClusterRadius: 45
+            });
+          } else {
+            markerClusterGroup = L.layerGroup();
+          }
+          map.addLayer(markerClusterGroup);
+
+          setTimeout(() => {
+            map.invalidateSize();
+          }, 300);
+        } catch (err) {
+          showDiagnostic("Błąd inicjalizacji mapy: " + err.message);
+        }
       }
 
-      /**
-       * =========================================================================
-       * FUNKCJE POMOCNICZE I RENDEROWANIE
-       * =========================================================================
-       */
       function initRegionDropdown() {
         const select = document.getElementById("regionSelect");
         METROPOLITAN_REGIONS.forEach(region => {
@@ -1072,18 +1117,14 @@
         }
       }
 
-      /**
-       * =========================================================================
-       * OBSŁUGA ZDARZEŃ (PRZYCISKI, FILTRY, MOTYW, JĘZYK)
-       * =========================================================================
-       */
       document.getElementById("btnThemeToggle").addEventListener("click", () => {
         const dict = I18N[currentLang];
         if (currentTheme === "dark") {
           currentTheme = "light";
           document.documentElement.setAttribute("data-theme", "light");
           if (map) {
-            map.removeLayer(darkTiles);
+            if (map.hasLayer(darkTiles)) map.removeLayer(darkTiles);
+            if (map.hasLayer(osmFallbackTiles)) map.removeLayer(osmFallbackTiles);
             lightTiles.addTo(map);
           }
           document.getElementById("themeIcon").textContent = "🌙";
@@ -1092,7 +1133,7 @@
           currentTheme = "dark";
           document.documentElement.setAttribute("data-theme", "dark");
           if (map) {
-            map.removeLayer(lightTiles);
+            if (map.hasLayer(lightTiles)) map.removeLayer(lightTiles);
             darkTiles.addTo(map);
           }
           document.getElementById("themeIcon").textContent = "☀️";
