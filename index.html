@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>WorldCam Explorer — France</title>
 
-  <!-- Leaflet CSS -->
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <!-- Leaflet CSS (cdnjs - bardzo niezawodne CDN) -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" crossorigin="anonymous" referrerpolicy="no-referrer" />
   <!-- Leaflet MarkerCluster CSS -->
-  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
-  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.min.css" crossorigin="anonymous" referrerpolicy="no-referrer" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.Default.min.css" crossorigin="anonymous" referrerpolicy="no-referrer" />
 
   <style>
     :root {
@@ -167,9 +167,15 @@
       flex: 1;
       position: relative;
       height: 100%;
+      min-height: 360px;
     }
 
     #map {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
       width: 100%;
       height: 100%;
       background-color: var(--bg-app);
@@ -675,462 +681,480 @@
     </aside>
   </main>
 
-  <!-- Leaflet JS -->
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-  <!-- Leaflet MarkerCluster JS -->
-  <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+  <!-- Leaflet JS (cdnjs) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <!-- Leaflet MarkerCluster JS (cdnjs) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 
   <script>
-    /**
-     * =========================================================================
-     * ETAPE B: STRUKTURA BAZY DANYCH KAMER (100% ZWERYFIKOWANE ŹRÓDŁA)
-     * Pola wymagane przez projekt:
-     * id, name, city, region, lat, lng, category, mediaType, imageUrl,
-     * embedUrl, sourceName, sourceUrl, permissionEvidence, lastChecked, status
-     * =========================================================================
-     */
-    const METROPOLITAN_REGIONS = [
-      "Auvergne-Rhône-Alpes",
-      "Provence-Alpes-Côte d'Azur",
-      "Occitanie",
-      "Nouvelle-Aquitaine",
-      "Bretagne",
-      "Pays de la Loire",
-      "Île-de-France",
-      "Normandie",
-      "Hauts-de-France",
-      "Grand Est",
-      "Bourgogne-Franche-Comté",
-      "Centre-Val de Loire",
-      "Corse"
-    ];
+    window.addEventListener("DOMContentLoaded", function () {
+      /**
+       * =========================================================================
+       * ETAPE B: STRUKTURA BAZY DANYCH KAMER (100% ZWERYFIKOWANE ŹRÓDŁA)
+       * =========================================================================
+       */
+      const METROPOLITAN_REGIONS = [
+        "Auvergne-Rhône-Alpes",
+        "Provence-Alpes-Côte d'Azur",
+        "Occitanie",
+        "Nouvelle-Aquitaine",
+        "Bretagne",
+        "Pays de la Loire",
+        "Île-de-France",
+        "Normandie",
+        "Hauts-de-France",
+        "Grand Est",
+        "Bourgogne-Franche-Comté",
+        "Centre-Val de Loire",
+        "Corse"
+      ];
 
-    const CAMERAS_DATA = [
-      {
-        id: "fr-ara-lyon-001",
-        name: "Lyon — Vue panoramique (Source officielle Ville de Lyon)",
-        city: "Lyon",
-        region: "Auvergne-Rhône-Alpes",
-        lat: 45.7640,
-        lng: 4.8357,
-        category: "cities",
-        mediaType: "LINK",
-        imageUrl: "",
-        embedUrl: "",
-        sourceName: "Ville de Lyon (Portail officiel)",
-        sourceUrl: "https://www.lyon.fr/",
-        permissionEvidence: "Lien officiel vers le portail public de la Ville de Lyon (aucun ré-hébergement non autorisé).",
-        lastChecked: "2027-01-01",
-        status: "active"
-      }
-    ];
-
-    /**
-     * =========================================================================
-     * TŁUMACZENIA INTERFEJSU (FR / PL / EN)
-     * =========================================================================
-     */
-    const I18N = {
-      fr: {
-        resetMap: "Vue France",
-        lightMode: "Mode clair",
-        darkMode: "Mode sombre",
-        verifiedNotice: "Sources officielles et vérifiées uniquement",
-        searchPlaceholder: "Rechercher une ville, une caméra...",
-        allRegions: "Toutes les régions (France métropolitaine)",
-        cat_all: "Toutes",
-        cat_cities: "Villes",
-        cat_mountains: "Montagnes",
-        cat_beaches: "Plages",
-        cat_roads: "Routes",
-        cat_ports: "Ports",
-        cat_weather: "Météo",
-        cat_other: "Autres",
-        refreshBtn: "↻ Actualiser",
-        fullscreenBtn: "⛶ Plein écran",
-        sourceBtn: "Source officielle ↗",
-        metaOperator: "Opérateur",
-        metaType: "Type de média",
-        metaChecked: "Dernière vérification",
-        metaLicense: "Base légale / Autorisation",
-        verifiedCamerasHeader: "Caméras vérifiées",
-        liveLabel: "LIVE (Flux vidéo)",
-        imageLabel: "IMAGE (Actualisation périodique)",
-        linkLabel: "LIEN OFFICIEL (Ouverture externe)",
-        externalNotice: "Pour respecter les conditions de l'opérateur, cette caméra s'ouvre directement sur son site officiel.",
-        noResults: "Aucune caméra vérifiée ne correspond à ce filtre pour le moment. La base est en cours d'ajout région par région."
-      },
-      pl: {
-        resetMap: "Widok Francji",
-        lightMode: "Tryb jasny",
-        darkMode: "Tryb ciemny",
-        verifiedNotice: "Tylko oficjalne i zweryfikowane źródła",
-        searchPlaceholder: "Szukaj miasta lub kamery...",
-        allRegions: "Wszystkie regiony (Francja metropolitalna)",
-        cat_all: "Wszystkie",
-        cat_cities: "Miasta",
-        cat_mountains: "Góry",
-        cat_beaches: "Plaże",
-        cat_roads: "Drogi",
-        cat_ports: "Porty",
-        cat_weather: "Pogoda",
-        cat_other: "Inne",
-        refreshBtn: "↻ Odśwież",
-        fullscreenBtn: "⛶ Pełny ekran",
-        sourceBtn: "Oficjalne źródło ↗",
-        metaOperator: "Operator",
-        metaType: "Typ medium",
-        metaChecked: "Ostatnia kontrola",
-        metaLicense: "Podstawa prawna / Zgoda",
-        verifiedCamerasHeader: "Zweryfikowane kamery",
-        liveLabel: "LIVE (Transmisja na żywo)",
-        imageLabel: "IMAGE (Zdjęcie okresowe)",
-        linkLabel: "OFICJALNY LINK (Otwarcie zewnętrzne)",
-        externalNotice: "Aby uszanować warunki operatora, podgląd tej kamery otwiera się bezpośrednio na jego oficjalnej stronie.",
-        noResults: "Brak zweryfikowanych kamer spełniających kryteria. Baza jest rozbudowywana etapami region po regionie."
-      },
-      en: {
-        resetMap: "France View",
-        lightMode: "Light mode",
-        darkMode: "Dark mode",
-        verifiedNotice: "Official & verified sources only",
-        searchPlaceholder: "Search city or camera...",
-        allRegions: "All regions (Metropolitan France)",
-        cat_all: "All",
-        cat_cities: "Cities",
-        cat_mountains: "Mountains",
-        cat_beaches: "Beaches",
-        cat_roads: "Roads",
-        cat_ports: "Ports",
-        cat_weather: "Weather",
-        cat_other: "Other",
-        refreshBtn: "↻ Refresh",
-        fullscreenBtn: "⛶ Fullscreen",
-        sourceBtn: "Official source ↗",
-        metaOperator: "Operator",
-        metaType: "Media type",
-        metaChecked: "Last verified",
-        metaLicense: "Legal basis / Permission",
-        verifiedCamerasHeader: "Verified cameras",
-        liveLabel: "LIVE (Video stream)",
-        imageLabel: "IMAGE (Periodic snapshot)",
-        linkLabel: "OFFICIAL LINK (External view)",
-        externalNotice: "To respect the operator's terms, this camera opens directly on its official website.",
-        noResults: "No verified cameras match this filter yet. Sources are being verified and added region by region."
-      }
-    };
-
-    /**
-     * =========================================================================
-     * STAN APLIKACJI I INICJALIZACJA MAPY
-     * =========================================================================
-     */
-    let currentLang = "fr";
-    let currentTheme = "dark";
-    let selectedCategory = "ALL";
-    let selectedRegion = "ALL";
-    let searchQuery = "";
-    let selectedCameraId = null;
-
-    const FRANCE_CENTER = [46.603354, 1.888334];
-    const FRANCE_ZOOM = 6;
-
-    const map = L.map("map", {
-      center: FRANCE_CENTER,
-      zoom: FRANCE_ZOOM,
-      zoomControl: true
-    });
-
-    const darkTiles = L.tileLayer(
-      "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
-      {
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
-        subdomains: "abcd",
-        maxZoom: 19
-      }
-    );
-
-    const lightTiles = L.tileLayer(
-      "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",
-      {
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
-        subdomains: "abcd",
-        maxZoom: 19
-      }
-    );
-
-    darkTiles.addTo(map);
-
-    const markerClusterGroup = L.markerClusterGroup({
-      showCoverageOnHover: false,
-      maxClusterRadius: 45
-    });
-    map.addLayer(markerClusterGroup);
-
-    const markersById = {};
-
-    /**
-     * =========================================================================
-     * FUNKCJE POMOCNICZE I RENDEROWANIE
-     * =========================================================================
-     */
-    function initRegionDropdown() {
-      const select = document.getElementById("regionSelect");
-      METROPOLITAN_REGIONS.forEach(region => {
-        const count = CAMERAS_DATA.filter(c => c.status === "active" && c.region === region).length;
-        const opt = document.createElement("option");
-        opt.value = region;
-        opt.textContent = count > 0 ? `${region} (${count})` : region;
-        select.appendChild(opt);
-      });
-    }
-
-    function applyTranslations() {
-      const dict = I18N[currentLang];
-      document.documentElement.lang = currentLang;
-
-      document.querySelectorAll("[data-i18n]").forEach(el => {
-        const key = el.getAttribute("data-i18n");
-        if (dict[key]) el.textContent = dict[key];
-      });
-
-      document.querySelectorAll("[data-i18n-placeholder]").forEach(el => {
-        const key = el.getAttribute("data-i18n-placeholder");
-        if (dict[key]) el.placeholder = dict[key];
-      });
-
-      const themeText = document.getElementById("themeText");
-      themeText.textContent = currentTheme === "dark" ? dict.lightMode : dict.darkMode;
-
-      renderCameraList();
-      if (selectedCameraId) {
-        const cam = CAMERAS_DATA.find(c => c.id === selectedCameraId);
-        if (cam) openCameraViewer(cam, false);
-      }
-    }
-
-    function getFilteredCameras() {
-      return CAMERAS_DATA.filter(cam => {
-        if (cam.status !== "active") return false;
-        if (selectedRegion !== "ALL" && cam.region !== selectedRegion) return false;
-        if (selectedCategory !== "ALL" && cam.category !== selectedCategory) return false;
-        if (searchQuery.trim() !== "") {
-          const q = searchQuery.toLowerCase();
-          const matchName = cam.name.toLowerCase().includes(q);
-          const matchCity = cam.city.toLowerCase().includes(q);
-          const matchRegion = cam.region.toLowerCase().includes(q);
-          if (!matchName && !matchCity && !matchRegion) return false;
+      const CAMERAS_DATA = [
+        {
+          id: "fr-ara-lyon-001",
+          name: "Lyon — Vue panoramique (Source officielle Ville de Lyon)",
+          city: "Lyon",
+          region: "Auvergne-Rhône-Alpes",
+          lat: 45.7640,
+          lng: 4.8357,
+          category: "cities",
+          mediaType: "LINK",
+          imageUrl: "",
+          embedUrl: "",
+          sourceName: "Ville de Lyon (Portail officiel)",
+          sourceUrl: "https://www.lyon.fr/",
+          permissionEvidence: "Lien officiel vers le portail public de la Ville de Lyon (aucun ré-hébergement non autorisé).",
+          lastChecked: "2027-01-01",
+          status: "active"
         }
-        return true;
-      });
-    }
+      ];
 
-    function createCustomIcon(isSelected) {
-      return L.divIcon({
-        className: "custom-cam-icon",
-        html: `<div class="cam-marker-pin ${isSelected ? "selected" : ""}"></div>`,
-        iconSize: [18, 18],
-        iconAnchor: [9, 9]
-      });
-    }
+      /**
+       * =========================================================================
+       * TŁUMACZENIA INTERFEJSU (FR / PL / EN)
+       * =========================================================================
+       */
+      const I18N = {
+        fr: {
+          resetMap: "Vue France",
+          lightMode: "Mode clair",
+          darkMode: "Mode sombre",
+          verifiedNotice: "Sources officielles et vérifiées uniquement",
+          searchPlaceholder: "Rechercher une ville, une caméra...",
+          allRegions: "Toutes les régions (France métropolitaine)",
+          cat_all: "Toutes",
+          cat_cities: "Villes",
+          cat_mountains: "Montagnes",
+          cat_beaches: "Plages",
+          cat_roads: "Routes",
+          cat_ports: "Ports",
+          cat_weather: "Météo",
+          cat_other: "Autres",
+          refreshBtn: "↻ Actualiser",
+          fullscreenBtn: "⛶ Plein écran",
+          sourceBtn: "Source officielle ↗",
+          metaOperator: "Opérateur",
+          metaType: "Type de média",
+          metaChecked: "Dernière vérification",
+          metaLicense: "Base légale / Autorisation",
+          verifiedCamerasHeader: "Caméras vérifiées",
+          liveLabel: "LIVE (Flux vidéo)",
+          imageLabel: "IMAGE (Actualisation périodique)",
+          linkLabel: "LIEN OFFICIEL (Ouverture externe)",
+          externalNotice: "Pour respecter les conditions de l'opérateur, cette caméra s'ouvre directement sur son site officiel.",
+          noResults: "Aucune caméra vérifiée ne correspond à ce filtre pour le moment. La base est en cours d'ajout région par région."
+        },
+        pl: {
+          resetMap: "Widok Francji",
+          lightMode: "Tryb jasny",
+          darkMode: "Tryb ciemny",
+          verifiedNotice: "Tylko oficjalne i zweryfikowane źródła",
+          searchPlaceholder: "Szukaj miasta lub kamery...",
+          allRegions: "Wszystkie regiony (Francja metropolitalna)",
+          cat_all: "Wszystkie",
+          cat_cities: "Miasta",
+          cat_mountains: "Góry",
+          cat_beaches: "Plaże",
+          cat_roads: "Drogi",
+          cat_ports: "Porty",
+          cat_weather: "Pogoda",
+          cat_other: "Inne",
+          refreshBtn: "↻ Odśwież",
+          fullscreenBtn: "⛶ Pełny ekran",
+          sourceBtn: "Oficjalne źródło ↗",
+          metaOperator: "Operator",
+          metaType: "Typ medium",
+          metaChecked: "Ostatnia kontrola",
+          metaLicense: "Podstawa prawna / Zgoda",
+          verifiedCamerasHeader: "Zweryfikowane kamery",
+          liveLabel: "LIVE (Transmisja na żywo)",
+          imageLabel: "IMAGE (Zdjęcie okresowe)",
+          linkLabel: "OFICJALNY LINK (Otwarcie zewnętrzne)",
+          externalNotice: "Aby uszanować warunki operatora, podgląd tej kamery otwiera się bezpośrednio na jego oficjalnej stronie.",
+          noResults: "Brak zweryfikowanych kamer spełniających kryteria. Baza jest rozbudowywana etapami region po regionie."
+        },
+        en: {
+          resetMap: "France View",
+          lightMode: "Light mode",
+          darkMode: "Dark mode",
+          verifiedNotice: "Official & verified sources only",
+          searchPlaceholder: "Search city or camera...",
+          allRegions: "All regions (Metropolitan France)",
+          cat_all: "All",
+          cat_cities: "Cities",
+          cat_mountains: "Mountains",
+          cat_beaches: "Beaches",
+          cat_roads: "Roads",
+          cat_ports: "Ports",
+          cat_weather: "Weather",
+          cat_other: "Other",
+          refreshBtn: "↻ Refresh",
+          fullscreenBtn: "⛶ Fullscreen",
+          sourceBtn: "Official source ↗",
+          metaOperator: "Operator",
+          metaType: "Media type",
+          metaChecked: "Last verified",
+          metaLicense: "Legal basis / Permission",
+          verifiedCamerasHeader: "Verified cameras",
+          liveLabel: "LIVE (Video stream)",
+          imageLabel: "IMAGE (Periodic snapshot)",
+          linkLabel: "OFFICIAL LINK (External view)",
+          externalNotice: "To respect the operator's terms, this camera opens directly on its official website.",
+          noResults: "No verified cameras match this filter yet. Sources are being verified and added region by region."
+        }
+      };
 
-    function renderMarkers(cameras) {
-      markerClusterGroup.clearLayers();
-      Object.keys(markersById).forEach(k => delete markersById[k]);
+      /**
+       * =========================================================================
+       * STAN APLIKACJI I INICJALIZACJA MAPY
+       * =========================================================================
+       */
+      let currentLang = "fr";
+      let currentTheme = "dark";
+      let selectedCategory = "ALL";
+      let selectedRegion = "ALL";
+      let searchQuery = "";
+      let selectedCameraId = null;
 
-      cameras.forEach(cam => {
-        const marker = L.marker([cam.lat, cam.lng], {
-          icon: createCustomIcon(cam.id === selectedCameraId)
+      const FRANCE_CENTER = [46.603354, 1.888334];
+      const FRANCE_ZOOM = 6;
+
+      let map = null;
+      let darkTiles = null;
+      let lightTiles = null;
+      let markerClusterGroup = null;
+      const markersById = {};
+
+      if (typeof L !== "undefined") {
+        map = L.map("map", {
+          center: FRANCE_CENTER,
+          zoom: FRANCE_ZOOM,
+          zoomControl: true
         });
 
-        marker.bindTooltip(`${cam.name} (${cam.city})`, { direction: "top" });
+        darkTiles = L.tileLayer(
+          "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
+          {
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
+            subdomains: "abcd",
+            maxZoom: 19
+          }
+        );
 
-        marker.on("click", () => {
-          selectCamera(cam.id, true);
-        });
+        lightTiles = L.tileLayer(
+          "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",
+          {
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
+            subdomains: "abcd",
+            maxZoom: 19
+          }
+        );
 
-        markersById[cam.id] = marker;
-        markerClusterGroup.addLayer(marker);
-      });
-    }
-
-    function renderCameraList() {
-      const listEl = document.getElementById("cameraList");
-      const countEl = document.getElementById("cameraCount");
-      const filtered = getFilteredCameras();
-      const dict = I18N[currentLang];
-
-      countEl.textContent = filtered.length;
-      listEl.innerHTML = "";
-
-      renderMarkers(filtered);
-
-      if (filtered.length === 0) {
-        listEl.innerHTML = `<div class="empty-state">${dict.noResults}</div>`;
-        return;
-      }
-
-      filtered.forEach(cam => {
-        const card = document.createElement("div");
-        card.className = `camera-card ${cam.id === selectedCameraId ? "active" : ""}`;
-        card.id = `card-${cam.id}`;
-
-        const badgeClass = cam.mediaType === "LIVE" ? "badge-live" : "badge-image";
-        const badgeText = cam.mediaType === "LIVE" ? "LIVE" : (cam.mediaType === "IMAGE" ? "IMAGE" : "OFFICIEL");
-
-        card.innerHTML = `
-          <div class="card-top">
-            <div class="card-title">${cam.name}</div>
-            <span class="badge-type ${badgeClass}">${badgeText}</span>
-          </div>
-          <div class="card-location">📍 ${cam.city} &bull; ${cam.region}</div>
-          <div class="card-footer">
-            <span>${cam.sourceName}</span>
-            <span>✓ ${cam.lastChecked}</span>
-          </div>
-        `;
-
-        card.addEventListener("click", () => {
-          selectCamera(cam.id, true);
-        });
-
-        listEl.appendChild(card);
-      });
-    }
-
-    function selectCamera(camId, flyToLocation = true) {
-      selectedCameraId = camId;
-      const cam = CAMERAS_DATA.find(c => c.id === camId);
-      if (!cam) return;
-
-      renderCameraList();
-      openCameraViewer(cam, flyToLocation);
-
-      const cardEl = document.getElementById(`card-${camId}`);
-      if (cardEl) {
-        cardEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
-      }
-    }
-
-    function openCameraViewer(cam, flyToLocation) {
-      const dict = I18N[currentLang];
-      const panel = document.getElementById("viewerPanel");
-      const mediaContainer = document.getElementById("mediaContainer");
-
-      document.getElementById("viewerTitle").textContent = cam.name;
-      document.getElementById("viewerSubtitle").textContent = `${cam.city}, ${cam.region}`;
-      document.getElementById("metaOperator").textContent = cam.sourceName;
-      document.getElementById("metaChecked").textContent = cam.lastChecked;
-      document.getElementById("metaLicense").textContent = cam.permissionEvidence;
-      document.getElementById("btnSourceLink").href = cam.sourceUrl;
-
-      let typeText = dict.linkLabel;
-      if (cam.mediaType === "LIVE") typeText = dict.liveLabel;
-      if (cam.mediaType === "IMAGE") typeText = dict.imageLabel;
-      document.getElementById("metaType").textContent = typeText;
-
-      mediaContainer.innerHTML = "";
-      if (cam.mediaType === "LIVE" && cam.embedUrl) {
-        const iframe = document.createElement("iframe");
-        iframe.src = cam.embedUrl;
-        iframe.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen";
-        iframe.allowFullscreen = true;
-        mediaContainer.appendChild(iframe);
-      } else if (cam.mediaType === "IMAGE" && cam.imageUrl) {
-        const img = document.createElement("img");
-        const separator = cam.imageUrl.includes("?") ? "&" : "?";
-        img.src = `${cam.imageUrl}${separator}t=${Date.now()}`;
-        img.alt = cam.name;
-        mediaContainer.appendChild(img);
-      } else {
-        mediaContainer.innerHTML = `<div class="media-placeholder">${dict.externalNotice}</div>`;
-      }
-
-      panel.classList.add("visible");
-
-      if (flyToLocation) {
-        map.flyTo([cam.lat, cam.lng], 13, { duration: 0.9 });
-      }
-    }
-
-    /**
-     * =========================================================================
-     * OBSŁUGA ZDARZEŃ (PRZYCISKI, FILTRY, MOTYW, JĘZYK)
-     * =========================================================================
-     */
-    document.getElementById("btnThemeToggle").addEventListener("click", () => {
-      const dict = I18N[currentLang];
-      if (currentTheme === "dark") {
-        currentTheme = "light";
-        document.documentElement.setAttribute("data-theme", "light");
-        map.removeLayer(darkTiles);
-        lightTiles.addTo(map);
-        document.getElementById("themeIcon").textContent = "🌙";
-        document.getElementById("themeText").textContent = dict.darkMode;
-      } else {
-        currentTheme = "dark";
-        document.documentElement.setAttribute("data-theme", "dark");
-        map.removeLayer(lightTiles);
         darkTiles.addTo(map);
-        document.getElementById("themeIcon").textContent = "☀️";
-        document.getElementById("themeText").textContent = dict.lightMode;
+
+        if (typeof L.markerClusterGroup === "function") {
+          markerClusterGroup = L.markerClusterGroup({
+            showCoverageOnHover: false,
+            maxClusterRadius: 45
+          });
+        } else {
+          markerClusterGroup = L.layerGroup();
+        }
+        map.addLayer(markerClusterGroup);
+
+        setTimeout(() => {
+          map.invalidateSize();
+        }, 250);
       }
-    });
 
-    document.getElementById("btnResetFrance").addEventListener("click", () => {
-      map.flyTo(FRANCE_CENTER, FRANCE_ZOOM, { duration: 0.8 });
-    });
+      /**
+       * =========================================================================
+       * FUNKCJE POMOCNICZE I RENDEROWANIE
+       * =========================================================================
+       */
+      function initRegionDropdown() {
+        const select = document.getElementById("regionSelect");
+        METROPOLITAN_REGIONS.forEach(region => {
+          const count = CAMERAS_DATA.filter(c => c.status === "active" && c.region === region).length;
+          const opt = document.createElement("option");
+          opt.value = region;
+          opt.textContent = count > 0 ? `${region} (${count})` : region;
+          select.appendChild(opt);
+        });
+      }
 
-    document.querySelectorAll(".lang-btn").forEach(btn => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll(".lang-btn").forEach(b => b.classList.remove("active"));
-        btn.classList.add("active");
-        currentLang = btn.getAttribute("data-lang");
-        applyTranslations();
+      function applyTranslations() {
+        const dict = I18N[currentLang];
+        document.documentElement.lang = currentLang;
+
+        document.querySelectorAll("[data-i18n]").forEach(el => {
+          const key = el.getAttribute("data-i18n");
+          if (dict[key]) el.textContent = dict[key];
+        });
+
+        document.querySelectorAll("[data-i18n-placeholder]").forEach(el => {
+          const key = el.getAttribute("data-i18n-placeholder");
+          if (dict[key]) el.placeholder = dict[key];
+        });
+
+        const themeText = document.getElementById("themeText");
+        themeText.textContent = currentTheme === "dark" ? dict.lightMode : dict.darkMode;
+
+        renderCameraList();
+        if (selectedCameraId) {
+          const cam = CAMERAS_DATA.find(c => c.id === selectedCameraId);
+          if (cam) openCameraViewer(cam, false);
+        }
+      }
+
+      function getFilteredCameras() {
+        return CAMERAS_DATA.filter(cam => {
+          if (cam.status !== "active") return false;
+          if (selectedRegion !== "ALL" && cam.region !== selectedRegion) return false;
+          if (selectedCategory !== "ALL" && cam.category !== selectedCategory) return false;
+          if (searchQuery.trim() !== "") {
+            const q = searchQuery.toLowerCase();
+            const matchName = cam.name.toLowerCase().includes(q);
+            const matchCity = cam.city.toLowerCase().includes(q);
+            const matchRegion = cam.region.toLowerCase().includes(q);
+            if (!matchName && !matchCity && !matchRegion) return false;
+          }
+          return true;
+        });
+      }
+
+      function createCustomIcon(isSelected) {
+        return L.divIcon({
+          className: "custom-cam-icon",
+          html: `<div class="cam-marker-pin ${isSelected ? "selected" : ""}"></div>`,
+          iconSize: [18, 18],
+          iconAnchor: [9, 9]
+        });
+      }
+
+      function renderMarkers(cameras) {
+        if (!map || !markerClusterGroup) return;
+        markerClusterGroup.clearLayers();
+        Object.keys(markersById).forEach(k => delete markersById[k]);
+
+        cameras.forEach(cam => {
+          const marker = L.marker([cam.lat, cam.lng], {
+            icon: createCustomIcon(cam.id === selectedCameraId)
+          });
+
+          marker.bindTooltip(`${cam.name} (${cam.city})`, { direction: "top" });
+
+          marker.on("click", () => {
+            selectCamera(cam.id, true);
+          });
+
+          markersById[cam.id] = marker;
+          markerClusterGroup.addLayer(marker);
+        });
+      }
+
+      function renderCameraList() {
+        const listEl = document.getElementById("cameraList");
+        const countEl = document.getElementById("cameraCount");
+        const filtered = getFilteredCameras();
+        const dict = I18N[currentLang];
+
+        countEl.textContent = filtered.length;
+        listEl.innerHTML = "";
+
+        renderMarkers(filtered);
+
+        if (filtered.length === 0) {
+          listEl.innerHTML = `<div class="empty-state">${dict.noResults}</div>`;
+          return;
+        }
+
+        filtered.forEach(cam => {
+          const card = document.createElement("div");
+          card.className = `camera-card ${cam.id === selectedCameraId ? "active" : ""}`;
+          card.id = `card-${cam.id}`;
+
+          const badgeClass = cam.mediaType === "LIVE" ? "badge-live" : "badge-image";
+          const badgeText = cam.mediaType === "LIVE" ? "LIVE" : (cam.mediaType === "IMAGE" ? "IMAGE" : "OFFICIEL");
+
+          card.innerHTML = `
+            <div class="card-top">
+              <div class="card-title">${cam.name}</div>
+              <span class="badge-type ${badgeClass}">${badgeText}</span>
+            </div>
+            <div class="card-location">📍 ${cam.city} &bull; ${cam.region}</div>
+            <div class="card-footer">
+              <span>${cam.sourceName}</span>
+              <span>✓ ${cam.lastChecked}</span>
+            </div>
+          `;
+
+          card.addEventListener("click", () => {
+            selectCamera(cam.id, true);
+          });
+
+          listEl.appendChild(card);
+        });
+      }
+
+      function selectCamera(camId, flyToLocation = true) {
+        selectedCameraId = camId;
+        const cam = CAMERAS_DATA.find(c => c.id === camId);
+        if (!cam) return;
+
+        renderCameraList();
+        openCameraViewer(cam, flyToLocation);
+
+        const cardEl = document.getElementById(`card-${camId}`);
+        if (cardEl) {
+          cardEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        }
+      }
+
+      function openCameraViewer(cam, flyToLocation) {
+        const dict = I18N[currentLang];
+        const panel = document.getElementById("viewerPanel");
+        const mediaContainer = document.getElementById("mediaContainer");
+
+        document.getElementById("viewerTitle").textContent = cam.name;
+        document.getElementById("viewerSubtitle").textContent = `${cam.city}, ${cam.region}`;
+        document.getElementById("metaOperator").textContent = cam.sourceName;
+        document.getElementById("metaChecked").textContent = cam.lastChecked;
+        document.getElementById("metaLicense").textContent = cam.permissionEvidence;
+        document.getElementById("btnSourceLink").href = cam.sourceUrl;
+
+        let typeText = dict.linkLabel;
+        if (cam.mediaType === "LIVE") typeText = dict.liveLabel;
+        if (cam.mediaType === "IMAGE") typeText = dict.imageLabel;
+        document.getElementById("metaType").textContent = typeText;
+
+        mediaContainer.innerHTML = "";
+        if (cam.mediaType === "LIVE" && cam.embedUrl) {
+          const iframe = document.createElement("iframe");
+          iframe.src = cam.embedUrl;
+          iframe.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen";
+          iframe.allowFullscreen = true;
+          mediaContainer.appendChild(iframe);
+        } else if (cam.mediaType === "IMAGE" && cam.imageUrl) {
+          const img = document.createElement("img");
+          const separator = cam.imageUrl.includes("?") ? "&" : "?";
+          img.src = `${cam.imageUrl}${separator}t=${Date.now()}`;
+          img.alt = cam.name;
+          mediaContainer.appendChild(img);
+        } else {
+          mediaContainer.innerHTML = `<div class="media-placeholder">${dict.externalNotice}</div>`;
+        }
+
+        panel.classList.add("visible");
+
+        if (flyToLocation && map) {
+          map.flyTo([cam.lat, cam.lng], 13, { duration: 0.9 });
+        }
+      }
+
+      /**
+       * =========================================================================
+       * OBSŁUGA ZDARZEŃ (PRZYCISKI, FILTRY, MOTYW, JĘZYK)
+       * =========================================================================
+       */
+      document.getElementById("btnThemeToggle").addEventListener("click", () => {
+        const dict = I18N[currentLang];
+        if (currentTheme === "dark") {
+          currentTheme = "light";
+          document.documentElement.setAttribute("data-theme", "light");
+          if (map) {
+            map.removeLayer(darkTiles);
+            lightTiles.addTo(map);
+          }
+          document.getElementById("themeIcon").textContent = "🌙";
+          document.getElementById("themeText").textContent = dict.darkMode;
+        } else {
+          currentTheme = "dark";
+          document.documentElement.setAttribute("data-theme", "dark");
+          if (map) {
+            map.removeLayer(lightTiles);
+            darkTiles.addTo(map);
+          }
+          document.getElementById("themeIcon").textContent = "☀️";
+          document.getElementById("themeText").textContent = dict.lightMode;
+        }
       });
-    });
 
-    document.getElementById("searchInput").addEventListener("input", e => {
-      searchQuery = e.target.value;
-      renderCameraList();
-    });
+      document.getElementById("btnResetFrance").addEventListener("click", () => {
+        if (map) map.flyTo(FRANCE_CENTER, FRANCE_ZOOM, { duration: 0.8 });
+      });
 
-    document.getElementById("regionSelect").addEventListener("change", e => {
-      selectedRegion = e.target.value;
-      renderCameraList();
-    });
+      document.querySelectorAll(".lang-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".lang-btn").forEach(b => b.classList.remove("active"));
+          btn.classList.add("active");
+          currentLang = btn.getAttribute("data-lang");
+          applyTranslations();
+        });
+      });
 
-    document.querySelectorAll(".cat-chip").forEach(chip => {
-      chip.addEventListener("click", () => {
-        document.querySelectorAll(".cat-chip").forEach(c => c.classList.remove("active"));
-        chip.classList.add("active");
-        selectedCategory = chip.getAttribute("data-cat");
+      document.getElementById("searchInput").addEventListener("input", e => {
+        searchQuery = e.target.value;
         renderCameraList();
       });
-    });
 
-    document.getElementById("btnCloseViewer").addEventListener("click", () => {
-      document.getElementById("viewerPanel").classList.remove("visible");
-      selectedCameraId = null;
-      renderCameraList();
-    });
+      document.getElementById("regionSelect").addEventListener("change", e => {
+        selectedRegion = e.target.value;
+        renderCameraList();
+      });
 
-    document.getElementById("btnRefreshMedia").addEventListener("click", () => {
-      if (!selectedCameraId) return;
-      const cam = CAMERAS_DATA.find(c => c.id === selectedCameraId);
-      if (cam) openCameraViewer(cam, false);
-    });
+      document.querySelectorAll(".cat-chip").forEach(chip => {
+        chip.addEventListener("click", () => {
+          document.querySelectorAll(".cat-chip").forEach(c => c.classList.remove("active"));
+          chip.classList.add("active");
+          selectedCategory = chip.getAttribute("data-cat");
+          renderCameraList();
+        });
+      });
 
-    document.getElementById("btnFullscreen").addEventListener("click", () => {
-      const container = document.getElementById("mediaContainer");
-      if (container.requestFullscreen) {
-        container.requestFullscreen();
-      }
-    });
+      document.getElementById("btnCloseViewer").addEventListener("click", () => {
+        document.getElementById("viewerPanel").classList.remove("visible");
+        selectedCameraId = null;
+        renderCameraList();
+      });
 
-    // START
-    initRegionDropdown();
-    applyTranslations();
+      document.getElementById("btnRefreshMedia").addEventListener("click", () => {
+        if (!selectedCameraId) return;
+        const cam = CAMERAS_DATA.find(c => c.id === selectedCameraId);
+        if (cam) openCameraViewer(cam, false);
+      });
+
+      document.getElementById("btnFullscreen").addEventListener("click", () => {
+        const container = document.getElementById("mediaContainer");
+        if (container.requestFullscreen) {
+          container.requestFullscreen();
+        }
+      });
+
+      // START
+      initRegionDropdown();
+      applyTranslations();
+    });
   </script>
 </body>
 </html>
